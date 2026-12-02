@@ -17,4 +17,7 @@ Node* create_node(int value);
 Node *insert(Node* root, int value);
 Node *search(Node *root, int target);
 
+void print_in_order(Node* root);
+int height(Node* root);
+Node* inverter(Node* root);
 #endif
