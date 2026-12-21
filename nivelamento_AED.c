@@ -1,86 +1,113 @@
-#include<stdio.h>
-#include<stdlib.h>
+#include <errno.h>
+#include <limits.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
-typedef struct Produto{
-
-    char nome[20];
+typedef struct Produto {
+    char nome[80];
     float valor;
     int quantidade;
     float valor_total;
+} Produto;
 
-}Produto;
-
-void menu(int *opcao);
-void cadastrarProduto(Produto *produto);
-void exbirRelatorio(Produto *produto);
-
-int main(){
-
-    int opcao = -1;
-
-    menu(&opcao);
-
-
+static int ler_linha(const char *prompt, char *buffer, size_t tamanho)
+{
+    fputs(prompt, stdout);
+    if (fgets(buffer, tamanho, stdin) == NULL)
+        return 0;
+    size_t n = strcspn(buffer, "\n");
+    if (buffer[n] == '\n') {
+        buffer[n] = '\0';
+        return 1;
+    }
+    if (feof(stdin))
+        return 1;
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF)
+        ;
     return 0;
 }
-void cadastrarProduto(Produto *produto){
-        getchar();
 
-    printf("Insira o nome do produto:");
-       fgets(produto->nome, 20, stdin);
-    printf("Qual o valor do produto ?:");
-        scanf("%f", &produto->valor);
-    printf("Qual a quantidade que você quer armazenar deste produto?:");
-        scanf("%d", &produto->quantidade);
+static int ler_inteiro(const char *prompt, int *saida)
+{
+    char buffer[80], *fim;
+    if (!ler_linha(prompt, buffer, sizeof buffer))
+        return 0;
+    errno = 0;
+    long valor = strtol(buffer, &fim, 10);
+    if (errno || fim == buffer || *fim != '\0' || valor < 0 || valor > INT_MAX)
+        return 0;
+    *saida = (int)valor;
+    return 1;
+}
 
+static int ler_preco(float *saida)
+{
+    char buffer[80], *fim;
+    if (!ler_linha("Valor unitário: ", buffer, sizeof buffer))
+        return 0;
+    errno = 0;
+    float valor = strtof(buffer, &fim);
+    if (errno || fim == buffer || *fim != '\0' || !isfinite(valor) || valor < 0)
+        return 0;
+    *saida = valor;
+    return 1;
+}
+
+static int cadastrarProduto(Produto *produto)
+{
+    if (!ler_linha("Nome: ", produto->nome, sizeof produto->nome) ||
+        produto->nome[0] == '\0' || !ler_preco(&produto->valor) ||
+        !ler_inteiro("Quantidade: ", &produto->quantidade))
+        return 0;
     produto->valor_total = produto->quantidade * produto->valor;
-
-    return;
+    return isfinite(produto->valor_total);
 }
 
+static void exibirRelatorio(const Produto *produto)
+{
+    printf("%s | R$ %.2f | %d unidades | total R$ %.2f\n",
+           produto->nome, produto->valor, produto->quantidade, produto->valor_total);
+}
 
-void menu(int *opcao){
-    Produto *produto = NULL;
-    int cont = 0;
-    do{
+int main(void)
+{
+    Produto *produtos = NULL;
+    size_t cont = 0;
 
-    printf("###### CONTROLE DE ESTOQUE ######\n");
-    printf("1- Adicionar produtos\n");
-    printf("2- Listas produtos\n");
-    printf("0- Sair\n");
-    scanf("%d",opcao);
-
-   switch(*opcao){
-        case 1:
-             if(produto == NULL)
-                produto =(Produto*) malloc(sizeof(Produto));
-             else
-                 produto = (Produto*) realloc(produto, (cont + 1) * sizeof(Produto));
-             cadastrarProduto(&produto[cont]);
-             cont++;
+    for (;;) {
+        int opcao;
+        puts("\nCONTROLE DE ESTOQUE\n1 - Adicionar produto\n2 - Listar produtos\n0 - Sair");
+        if (!ler_inteiro("Opção: ", &opcao)) {
+            if (feof(stdin))
                 break;
-   case 2:
-       for(int c = 0; c<cont; c++){
-           exbirRelatorio(&produto[c]);
-       }
-       break;
-
-    case 0:
-            printf("Encerrando...");
-            free(produto);
-            return;
-
-}
-    }while(opcao != 0);
-
-
-}
-
-void exbirRelatorio(Produto *produto){
-    printf("==============================\n");
-    printf("Nome: %s", produto->nome);
-    printf("Valor: %.2f\n", produto->valor);
-    printf("Quantidade: %d\n", produto->quantidade);
-    printf("Valor total: %.2f\n", produto->valor_total);
-    printf("==============================\n");
+            puts("Opção inválida.");
+            continue;
+        }
+        if (opcao == 0)
+            break;
+        if (opcao == 2) {
+            for (size_t i = 0; i < cont; i++)
+                exibirRelatorio(&produtos[i]);
+        } else if (opcao == 1) {
+            Produto novo;
+            if (!cadastrarProduto(&novo)) {
+                puts("Dados inválidos.");
+                continue;
+            }
+            Produto *memoria = realloc(produtos, (cont + 1) * sizeof *produtos);
+            if (memoria == NULL) {
+                puts("Não foi possível adicionar o produto.");
+                break;
+            }
+            produtos = memoria;
+            produtos[cont++] = novo;
+        } else {
+            puts("Opção inválida.");
+        }
+    }
+    free(produtos);
+    return 0;
 }

@@ -1,146 +1,100 @@
 #include <stdio.h>
-#include<stdlib.h>
+#include <stdlib.h>
 #include "lista.h"
 
+Head *criaLista(void)
+{
+    Head *lista = malloc(sizeof *lista);
+    if (lista != NULL)
+        lista->pFirst = NULL;
+    return lista;
+}
 
+int listaVazia(Head *lista)
+{
+    return lista == NULL || lista->pFirst == NULL;
+}
 
+int inserirInicio(Head *lista, Info dado)
+{
+    if (lista == NULL)
+        return 0;
+    No *novo = malloc(sizeof *novo);
+    if (novo == NULL)
+        return 0;
+    *novo = (No){.info = dado, .prox = lista->pFirst};
+    lista->pFirst = novo;
+    return 1;
+}
 
+int inserirFinal(Head *lista, Info dado)
+{
+    if (lista == NULL)
+        return 0;
+    No *novo = malloc(sizeof *novo);
+    if (novo == NULL)
+        return 0;
+    *novo = (No){.info = dado, .prox = NULL};
 
-Head *criaLista(){
+    No **atual = &lista->pFirst;
+    while (*atual != NULL)
+        atual = &(*atual)->prox;
+    *atual = novo;
+    return 1;
+}
 
-    Head *l = (Head*) malloc(sizeof(Head));
-     l->pFirst = NULL;
-
-     return l;
-
-};
-int listaVazia(Head *lista){
-
-    if(lista->pFirst == NULL){
-        printf("Lista vazia");
-        return 1;
+int buscar(Head *lista, int valor, Info *resultado)
+{
+    if (lista == NULL)
+        return 0;
+    for (No *atual = lista->pFirst; atual != NULL; atual = atual->prox) {
+        if (atual->info.valor == valor) {
+            if (resultado != NULL)
+                *resultado = atual->info;
+            return 1;
+        }
     }
     return 0;
-};
-
-void inserirInicio(Head *lista, Info dado){
-      
-    No *l = (No*) malloc(sizeof(No));
-
-    l->info = dado;
-    l->prox = lista->pFirst;
-    lista->pFirst = l;
-
 }
 
-void inserirFinal(Head *lista, Info dado){
-
-    No *l = (No*) malloc(sizeof(No));
-
-    l->info = dado;
-    l->prox = NULL;
-
-    No *atual = lista->pFirst;
-
-    if(lista->pFirst == NULL){
-        lista->pFirst = l;
-               return;
-    }
-    else{    
-
-        while(atual->prox != NULL){
-         
-        atual = atual->prox;
-    }
-    atual->prox = l;
-}
-}
-
-int buscar(Head *lista, int valor, Info *resultado){
-
-
-    if(listaVazia(lista) == 1){
-        printf("Valor não encontrado");
+int removerInicio(Head *lista)
+{
+    if (listaVazia(lista))
         return 0;
-    }
-
-    No* aux = lista->pFirst;
-
-        while(aux!= NULL){
-
-            if(aux->info.valor == valor){
-                printf("Valor encontrado!");
-                *resultado = aux->info;
-                    return 1;
-            }
-            aux = aux->prox;
-        }
-
-        printf("valor não encontrado!");
-            return 0;
-}
-
-int removerInicio(Head *lista){
-
-
-    if(lista->pFirst == NULL){
-        printf("lista vazia");
-        return 0;
-    }
-
     No *atual = lista->pFirst;
-    No *l = atual->prox; 
+    lista->pFirst = atual->prox;
     free(atual);
-
-    lista->pFirst = l;
-
     return 1;
 }
 
-int removerFinal(Head *lista){
-
-    if(listaVazia(lista) == 1)
+int removerFinal(Head *lista)
+{
+    if (listaVazia(lista))
         return 0;
 
-    int cont = 0;
+    No **atual = &lista->pFirst;
+    while ((*atual)->prox != NULL)
+        atual = &(*atual)->prox;
 
-    No* anterior = lista->pFirst;
-    No* atual = lista->pFirst;
-
-    while(atual->prox != NULL){
-        anterior = atual;
-        atual = atual->prox;
-        cont ++;
-
-    } 
-    anterior->prox = NULL;
-    free(atual);
-    if(cont == 0)
-        lista->pFirst = NULL;
+    free(*atual);
+    *atual = NULL;
     return 1;
 }
 
+void imprimirLista(Head *lista)
+{
+    if (lista != NULL) {
+        for (No *atual = lista->pFirst; atual != NULL; atual = atual->prox)
+            printf("%d ", atual->info.valor);
+    }
+    putchar('\n');
+}
 
-void liberaLista(Head *lista){
-
-    if(listaVazia(lista) ==1){
-        free(lista);
+void liberaLista(Head *lista)
+{
+    if (lista == NULL)
         return;
-    }
-    No *aux = lista->pFirst;
-    No* atual = lista->pFirst;
-
-    while(atual!= NULL){
-        aux = atual->prox;
-        free(atual);
-        atual = aux;
-    }
-    free(aux);
+    while (removerInicio(lista))
+        ;
     free(lista);
-
 }
-
-
-
-
-
